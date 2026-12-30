@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Christianwatching</title>
+<meta name="claude:search" content="Une petite appli en français pour trouver des films chrétiens gratuits en anglais et apprendre des expressions anglaises. On filtre les films, on garde ses favoris, on écoute les expressions et on écrit ses propres phrases.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;800&family=Source+Sans+3:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f7fa;--card:#fff;--ink:#132238;--soft:#566479;--accent:#1d4e89;--on:#fff;--gold:#a8813a;--line:#d9dfe8;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1520;--card:#162233;--ink:#edf1f7;--soft:#a5b2c4;--accent:#8fbcec;--on:#0d1520;--line:#2a3a52;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1520;--card:#162233;--ink:#edf1f7;--soft:#a5b2c4;--accent:#8fbcec;--on:#0d1520;--line:#2a3a52;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Source Sans 3",system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px 16px 40px}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;line-height:1.15;margin:0}
+h1{font-size:clamp(1.6rem,8vw,2.1rem);font-weight:800;border-bottom:2px solid var(--gold);padding-bottom:12px}
+h2{font-size:1.25rem}
+p{margin:6px 0}
+.soft{color:var(--soft)}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+button,.btn{font:600 1rem "Source Sans 3",system-ui,sans-serif;padding:9px 14px;border-radius:8px;border:1.5px solid var(--accent);background:transparent;color:var(--accent);cursor:pointer;text-decoration:none}
+button[aria-pressed="true"],.btn{background:var(--accent);color:var(--on)}
+input,textarea{width:100%;font:inherit;padding:10px;border-radius:8px;border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+article{background:var(--card);border-radius:12px;padding:16px;margin:12px 0;border:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+a.dl{font-weight:600;color:var(--accent);padding:9px 0}
+</style>
+</head>
+<body>
+<main>
+<h1>Christianwatching</h1>
+<p class="soft">Regarde, note, puis parle en anglais.</p>
+<nav class="row" id="nav">
+<button data-v="films" aria-pressed="true">Films</button>
+<button data-v="mots" aria-pressed="false">Expressions</button>
+</nav>
+<section id="films">
+<div id="player" hidden><iframe id="frame" title="Lecteur vidéo" style="width:100%;aspect-ratio:16/9;border:0;border-radius:12px" allow="encrypted-media;picture-in-picture;fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+<div class="row"><input id="url" placeholder="Colle un lien YouTube" aria-label="Lien YouTube"><button id="go">Lire ici</button></div>
+<input id="q" type="search" placeholder="Chercher un film" aria-label="Chercher un film">
+<div class="row" id="filters"></div>
+<div id="list"></div>
+<p class="soft">JESUS s’ouvre directement. Pour les autres titres, choisis une chaîne officielle et vérifie les sous-titres avec le bouton CC.</p>
+</section>
+<section id="mots" hidden></section>
+</main>
+<script>
+const films=[
+["jesus","JESUS","Film","La vie de Jésus d’après l’Évangile de Luc.","JESUS film Jesus Film Project English"],
+["magda","Magdalena","Film","La vie de Jésus vue à travers des femmes.","Magdalena film Jesus Film Project English"],
+["kids","The Story of Jesus for Children","Enfants","La vie de Jésus racontée aux enfants.","The Story of Jesus for Children English"],
+["john","The Gospel of John","Film","L’Évangile de Jean en film.","The Gospel of John film official English"],
+["chosen","The Chosen","Série","Jésus à travers les yeux de ceux qui l’ont suivi.","The Chosen official episode English subtitles"]];
+const words=[
+["Don’t be afraid.","N’aie pas peur.","Encourager un ami avant un examen."],
+["Follow me.","Suis-moi.","Montrer le chemin à quelqu’un."],
+["I’ll be right back.","Je reviens tout de suite.","Quitter un instant une conversation."],
+["What do you mean?","Qu’est-ce que tu veux dire ?","Demander une explication."],
+["It’s up to you.","C’est toi qui décides.","Laisser le choix."],
+["Peace be with you.","Que la paix soit avec toi.","Saluer un frère ou une sœur dans la foi."],
+["I’m grateful for you.","Je suis reconnaissant de t’avoir.","Remercier quelqu’un."],
+["Hold on.","Attends un instant.","Au téléphone ou dans une discussion."]];
+const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return{}}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const fav=load("fav"),mine=load("mine");
+let filter="Tous";
+const $=s=>document.querySelector(s);
+function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;if(parent)parent.append(e);return e}
+function films_(){
+const f=$("#filters");f.textContent="";
+["Tous","Film","Série","Enfants","Favoris"].forEach(n=>{const b=el("button",n,f);b.setAttribute("aria-pressed",n===filter);b.onclick=()=>{filter=n;films_()}});
+draw()}
+function draw(){
+const l=$("#list"),q=$("#q").value.toLowerCase();l.textContent="";
+const shown=films.filter(([id,t,c])=>(filter==="Tous"||(filter==="Favoris"?fav[id]:c===filter))&&t.toLowerCase().includes(q));
+shown.forEach(([id,t,c,d,s])=>{const a=el("article","",l);el("h2",t,a);el("p",d,a,"soft");const r=el("div","",a,"row");
+const w=el("a","Chercher sur YouTube",r,"btn");w.href=id==="jesus"?"https://www.youtube.com/watch?v=p1Lb8gplDMI":"https://www.youtube.com/results?search_query="+encodeURIComponent(s);if(id==="jesus")w.textContent="Regarder ici";w.target="_blank";w.rel="noopener";
+if(["jesus","magda","kids"].includes(id)){const d=el("a","Télécharger via l’appli officielle",r,"dl");d.href="https://jesusfilm.org/tools/app/";d.target="_blank";d.rel="noopener"}
+const b=el("button",fav[id]?"★ Favori":"☆ Ajouter aux favoris",r);b.onclick=()=>{fav[id]=!fav[id];save("fav",fav);draw()}});
+if(!shown.length)el("p",filter==="Favoris"?"Ajoute un film à tes favoris avec l’étoile.":"Aucun film trouvé. Essaie un autre mot.",l)}
+function mots_(){
+const m=$("#mots");
+el("p","Écoute, répète à voix haute, puis écris ta propre phrase.",m);
+words.forEach(([en,fr,use],i)=>{const a=el("article","",m);el("h2",en,a).lang="en";el("p",fr,a);el("p",use,a,"soft");
+const r=el("div","",a,"row");const b=el("button","Écouter",r);
+b.onclick=()=>{if(!window.speechSynthesis){b.textContent="Audio indisponible ici";return}const u=new SpeechSynthesisUtterance(en);u.lang="en-US";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)};
+const t=el("textarea","",a);t.rows=2;t.placeholder="Ma phrase en anglais";t.setAttribute("aria-label","Ma phrase avec "+en);t.value=mine[i]||"";t.oninput=()=>{mine[i]=t.value;save("mine",mine)}})}
+$("#q").oninput=draw;
+$("#nav").onclick=e=>{const v=e.target.dataset.v;if(!v)return;document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#films").hidden=v!=="films";$("#mots").hidden=v!=="mots"};
+films_();mots_();
+function play(v){$("#frame").src="https://www.youtube-nocookie.com/embed/"+v+"?cc_load_policy=1&hl=fr";$("#player").hidden=false;$("#player").scrollIntoView()}
+$("#go").onclick=()=>{const m=$("#url").value.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);if(m)play(m[1]);else{$("#url").value="";$("#url").placeholder="Lien non reconnu, colle un lien YouTube"}};
+document.addEventListener("click",e=>{const a=e.target.closest("a.btn");if(a&&a.href.includes("watch?v=")){e.preventDefault();play(new URL(a.href).searchParams.get("v"))}});
+</script>
+</body>
+</html>
