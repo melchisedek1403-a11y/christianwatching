@@ -40,7 +40,10 @@ a.dl{font-weight:600;color:var(--accent);padding:9px 0}
 <div class="row"><input id="url" placeholder="Colle un lien YouTube" aria-label="Lien YouTube"><button id="go">Lire ici</button></div>
 <input id="q" type="search" placeholder="Chercher un film" aria-label="Chercher un film">
 <div class="row" id="filters"></div>
+<div class="row"><button id="yt">Chercher ce titre sur tout YouTube</button></div>
 <div id="list"></div>
+<article><h2>Ajouter un film</h2><p><input id="nt" placeholder="Titre du film" aria-label="Titre du film"></p><p><input id="nl" placeholder="Lien YouTube officiel" aria-label="Lien YouTube officiel"></p><button id="add">Ajouter à mon catalogue</button><p id="msg" class="soft" aria-live="polite"></p></article>
+<p><a class="dl" href="https://www.jesusfilm.org/watch/english.html/videos" target="_blank" rel="noopener">Bibliothèque Jesus Film Project</a><br><a class="dl" href="https://www.angel.com" target="_blank" rel="noopener">Angel Studios</a></p>
 <p class="soft">JESUS s’ouvre directement. Pour les autres titres, choisis une chaîne officielle et vérifie les sous-titres avec le bouton CC.</p>
 </section>
 <section id="mots" hidden></section>
@@ -65,6 +68,8 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const fav=load("fav"),mine=load("mine");
 let filter="Tous";
+let own=[];try{own=JSON.parse(localStorage.getItem("own"))||[]}catch(e){}
+own.forEach(f=>films.push(f));
 const $=s=>document.querySelector(s);
 function el(tag,text,parent,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;if(parent)parent.append(e);return e}
 function films_(){
@@ -74,9 +79,11 @@ draw()}
 function draw(){
 const l=$("#list"),q=$("#q").value.toLowerCase();l.textContent="";
 const shown=films.filter(([id,t,c])=>(filter==="Tous"||(filter==="Favoris"?fav[id]:c===filter))&&t.toLowerCase().includes(q));
-shown.forEach(([id,t,c,d,s])=>{const a=el("article","",l);el("h2",t,a);el("p",d,a,"soft");const r=el("div","",a,"row");
-const w=el("a","Chercher sur YouTube",r,"btn");w.href=id==="jesus"?"https://www.youtube.com/watch?v=p1Lb8gplDMI":"https://www.youtube.com/results?search_query="+encodeURIComponent(s);if(id==="jesus")w.textContent="Regarder ici";w.target="_blank";w.rel="noopener";
+shown.forEach(([id,t,c,d,s,u])=>{const a=el("article","",l);el("h2",t,a);el("p",d,a,"soft");const r=el("div","",a,"row");
+const w=el("a","Chercher sur YouTube",r,"btn");const own_=own.find(f=>f[0]===id);if(own_){const x=el("button","Retirer",r);x.onclick=()=>{own=own.filter(f=>f[0]!==id);save("own",own);films.splice(films.findIndex(f=>f[0]===id),1);draw()}}
+w.href=own_?"https://www.youtube.com/watch?v="+id.slice(2):id==="jesus"?"https://www.youtube.com/watch?v=p1Lb8gplDMI":"https://www.youtube.com/results?search_query="+encodeURIComponent(s);if(id==="jesus"||own_)w.textContent="Regarder ici";w.target="_blank";w.rel="noopener";
 if(["jesus","magda","kids"].includes(id)){const d=el("a","Télécharger via l’appli officielle",r,"dl");d.href="https://jesusfilm.org/tools/app/";d.target="_blank";d.rel="noopener"}
+if(u){w.href=u;w.textContent=u.includes("watch?v=")?"Regarder ici":"Ouvrir le film"}
 const b=el("button",fav[id]?"★ Favori":"☆ Ajouter aux favoris",r);b.onclick=()=>{fav[id]=!fav[id];save("fav",fav);draw()}});
 if(!shown.length)el("p",filter==="Favoris"?"Ajoute un film à tes favoris avec l’étoile.":"Aucun film trouvé. Essaie un autre mot.",l)}
 function mots_(){
@@ -87,11 +94,29 @@ const r=el("div","",a,"row");const b=el("button","Écouter",r);
 b.onclick=()=>{if(!window.speechSynthesis){b.textContent="Audio indisponible ici";return}const u=new SpeechSynthesisUtterance(en);u.lang="en-US";u.rate=.85;speechSynthesis.cancel();speechSynthesis.speak(u)};
 const t=el("textarea","",a);t.rows=2;t.placeholder="Ma phrase en anglais";t.setAttribute("aria-label","Ma phrase avec "+en);t.value=mine[i]||"";t.oninput=()=>{mine[i]=t.value;save("mine",mine)}})}
 $("#q").oninput=draw;
+$("#yt").onclick=()=>window.open("https://www.youtube.com/results?search_query="+encodeURIComponent(($("#q").value||"christian movie")+" full movie official english subtitles"),"_blank","noopener");
+$("#add").onclick=()=>{const t=$("#nt").value.trim(),m=$("#nl").value.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);
+if(!t||!m){$("#msg").textContent="Écris un titre et colle un lien YouTube valide.";return}
+const id="y:"+m[1];if(films.some(f=>f[0]===id)){$("#msg").textContent="Ce film est déjà dans ton catalogue.";return}
+const f=[id,t,"Film","Ajouté par toi.",""];own.push(f);films.push(f);save("own",own);$("#nt").value=$("#nl").value="";$("#msg").textContent="Film ajouté.";filter="Tous";$("#q").value="";films_()};
 $("#nav").onclick=e=>{const v=e.target.dataset.v;if(!v)return;document.querySelectorAll("#nav button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===v));$("#films").hidden=v!=="films";$("#mots").hidden=v!=="mots"};
 films_();mots_();
 function play(v){$("#frame").src="https://www.youtube-nocookie.com/embed/"+v+"?cc_load_policy=1&hl=fr";$("#player").hidden=false;$("#player").scrollIntoView()}
 $("#go").onclick=()=>{const m=$("#url").value.match(/(?:v=|youtu\.be\/|embed\/)([\w-]{11})/);if(m)play(m[1]);else{$("#url").value="";$("#url").placeholder="Lien non reconnu, colle un lien YouTube"}};
 document.addEventListener("click",e=>{const a=e.target.closest("a.btn");if(a&&a.href.includes("watch?v=")){e.preventDefault();play(new URL(a.href).searchParams.get("v"))}});
+function cwSheet(data){
+if(!data.table)return;
+data.table.rows.forEach(row=>{const v=i=>String((row.c[i]&&row.c[i].v)||"").trim();
+const t=v(0);let u=v(1);if(!t||!/^https?:\/\//i.test(u))return;
+const m=u.match(/(?:youtube\.com\/.*(?:v=|embed\/)|youtu\.be\/)([\w-]{11})/);
+if(m)u="https://www.youtube.com/watch?v="+m[1];
+if(u.endsWith("p1Lb8gplDMI"))return;
+const k=v(2).toLowerCase(),c=k.startsWith("s")?"Série":k.startsWith("enf")?"Enfants":"Film";
+const id="s:"+u;if(!films.some(f=>f[0]===id))films.push([id,t,c,"Ajouté au catalogue.","",u])});
+draw()}
+const sheet=document.createElement("script");
+sheet.src="https://docs.google.com/spreadsheets/d/11wXkAhFm3OWBkiNmI7iMwrGx2NvTTQZV9R7XuhkNdf4/gviz/tq?headers=1&tqx=responseHandler:cwSheet&t="+Date.now();
+document.body.append(sheet);
 </script>
 </body>
 </html>
